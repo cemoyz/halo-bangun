@@ -3,6 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import ImgBBUploader from './ImgBBUploader';
 import { formatSafeImageUrl } from '@/lib/imgbb';
+import {
+  SOCIAL_PLATFORM_OPTIONS,
+  getPlatformMeta,
+  normalizeSocialsConfig,
+  type SocialLinkItem,
+  type SocialLinksConfig,
+  type SocialPlatformKey,
+} from '@/lib/socials';
 
 export default function LandingPageCmsConsole() {
   const [activeTab, setActiveTab] = useState<'hero' | 'about' | 'services' | 'whyChoose' | 'process' | 'cta' | 'counters' | 'testimonials' | 'footer' | 'settings'>('hero');
@@ -80,6 +88,175 @@ export default function LandingPageCmsConsole() {
     }
   };
 
+  const isSectionEnabled = (section: string) => contents[section]?.enabled !== false;
+
+  const handleToggleSectionEnabled = async (section: string, sectionLabel: string) => {
+    const nextEnabled = !isSectionEnabled(section);
+    const nextPayload = {
+      ...(contents[section] || {}),
+      enabled: nextEnabled,
+    };
+
+    setContents((prev) => ({
+      ...prev,
+      [section]: nextPayload,
+    }));
+
+    setSaving(true);
+    setSaveSuccess(null);
+    setSaveError(null);
+
+    try {
+      const res = await fetch(`/api/landing-content/${section}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextPayload),
+      });
+      const result = await res.json();
+
+      if (result.success) {
+        setSaveSuccess(
+          `Section "${sectionLabel}" sekarang ${nextEnabled ? 'ON (Ditampilkan)' : 'OFF (Disembunyikan)'} di Laman Depan.`
+        );
+        setTimeout(() => setSaveSuccess(null), 4000);
+      } else {
+        setSaveError(result.error || 'Gagal memperbarui visibilitas section.');
+      }
+    } catch (err: any) {
+      setSaveError(err.message || 'Terjadi kesalahan jaringan.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderSectionHeader = (
+    sectionKey: string,
+    title: string,
+    description: string,
+    saveLabel: string,
+    onSave?: () => void
+  ) => {
+    const enabled = isSectionEnabled(sectionKey);
+    return (
+      <>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '14px',
+            marginBottom: enabled ? '20px' : '12px',
+          }}
+        >
+          <div>
+            <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
+              {title}
+            </h3>
+            <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
+              {description}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '6px 12px',
+                borderRadius: '10px',
+                background: enabled ? '#f0fdf4' : '#f1f5f9',
+                border: `1px solid ${enabled ? '#bbf7d0' : '#cbd5e1'}`,
+              }}
+            >
+              <span style={{ fontSize: '12px', fontWeight: 600, color: enabled ? '#166534' : '#475569' }}>
+                Status Section:
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={enabled}
+                disabled={saving}
+                onClick={() => handleToggleSectionEnabled(sectionKey, title)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '4px 10px 4px 5px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  background: enabled ? '#16a34a' : '#94a3b8',
+                  color: '#fff',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  cursor: saving ? 'not-allowed' : 'pointer',
+                  minWidth: '62px',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span
+                  style={{
+                    width: '16px',
+                    height: '16px',
+                    borderRadius: '50%',
+                    background: '#fff',
+                    display: 'inline-block',
+                  }}
+                />
+                {enabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onSave || (() => handleSaveSection(sectionKey))}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 20px',
+                background: '#2563eb',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: saving ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <i className={saving ? 'ri-loader-4-line ri-spin' : 'ri-save-line'}></i>
+              {saving ? 'Menyimpan...' : saveLabel}
+            </button>
+          </div>
+        </div>
+
+        {!enabled && (
+          <div
+            style={{
+              marginBottom: '18px',
+              padding: '10px 14px',
+              background: '#fffbeb',
+              border: '1px solid #fde68a',
+              borderRadius: '8px',
+              color: '#92400e',
+              fontSize: '12.5px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <i className="ri-eye-off-line" style={{ fontSize: '16px' }}></i>
+            <span>
+              Section ini sedang <strong>OFF (Nonaktif)</strong> dan tidak ditampilkan di laman depan publik.
+            </span>
+          </div>
+        )}
+      </>
+    );
+  };
+
   // Test ImgBB direct upload
   const handleTestImgBBUpload = async () => {
     if (!testUploadFile) {
@@ -134,7 +311,111 @@ export default function LandingPageCmsConsole() {
   const counters = contents.counters || { items: [] };
   const testimonials = contents.testimonials || { items: [] };
   const footer = contents.footer || {};
+  const socialsConfig: SocialLinksConfig = normalizeSocialsConfig(contents.socials, footer.socials, {
+    includeAllPlatforms: true,
+  });
   const settings = contents.settings || {};
+
+  const updateSocialsConfig = (nextConfig: SocialLinksConfig) => {
+    const legacyMap: Record<string, string> = {};
+    for (const item of nextConfig.items) {
+      if (item.enabled && item.url.trim() && !legacyMap[item.platform]) {
+        legacyMap[item.platform] = item.url.trim();
+      }
+    }
+    setContents((prev) => ({
+      ...prev,
+      socials: nextConfig,
+      footer: {
+        ...(prev.footer || {}),
+        socials: {
+          ...(prev.footer?.socials || {}),
+          instagram: legacyMap.instagram || '',
+          facebook: legacyMap.facebook || '',
+          youtube: legacyMap.youtube || '',
+          linkedin: legacyMap.linkedin || '',
+          tiktok: legacyMap.tiktok || '',
+          twitter: legacyMap.twitter || '',
+          threads: legacyMap.threads || '',
+          pinterest: legacyMap.pinterest || '',
+          telegram: legacyMap.telegram || '',
+          whatsapp: legacyMap.whatsapp || '',
+          website: legacyMap.website || '',
+        },
+      },
+    }));
+  };
+
+  const handleAddSocialItem = () => {
+    const usedPlatforms = new Set(socialsConfig.items.map((item) => item.platform));
+    const nextPlatform =
+      SOCIAL_PLATFORM_OPTIONS.find((opt) => !usedPlatforms.has(opt.value)) || SOCIAL_PLATFORM_OPTIONS[0];
+    const newItem: SocialLinkItem = {
+      id: `soc-${Date.now()}`,
+      platform: nextPlatform.value,
+      label: nextPlatform.label,
+      url: '',
+      enabled: true,
+    };
+    updateSocialsConfig({
+      ...socialsConfig,
+      items: [...socialsConfig.items, newItem],
+    });
+  };
+
+  const handleUpdateSocialItem = (index: number, patch: Partial<SocialLinkItem>) => {
+    const nextItems = [...socialsConfig.items];
+    nextItems[index] = { ...nextItems[index], ...patch };
+    updateSocialsConfig({ ...socialsConfig, items: nextItems });
+  };
+
+  const handleMoveSocialItem = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= socialsConfig.items.length) return;
+    const nextItems = [...socialsConfig.items];
+    const [moved] = nextItems.splice(index, 1);
+    nextItems.splice(target, 0, moved);
+    updateSocialsConfig({ ...socialsConfig, items: nextItems });
+  };
+
+  const handleRemoveSocialItem = (index: number) => {
+    const nextItems = socialsConfig.items.filter((_, idx) => idx !== index);
+    updateSocialsConfig({ ...socialsConfig, items: nextItems });
+  };
+
+  const handleSaveFooterAndSocials = async () => {
+    setSaving(true);
+    setSaveSuccess(null);
+    setSaveError(null);
+
+    try {
+      const [footerRes, socialsRes] = await Promise.all([
+        fetch('/api/landing-content/footer', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(contents.footer || {}),
+        }),
+        fetch('/api/landing-content/socials', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(socialsConfig),
+        }),
+      ]);
+
+      const [footerJson, socialsJson] = await Promise.all([footerRes.json(), socialsRes.json()]);
+
+      if (footerJson.success && socialsJson.success) {
+        setSaveSuccess('Pengaturan Kontak, Sosmed & Footer berhasil disimpan! Perubahan langsung tayang di Laman Depan.');
+        setTimeout(() => setSaveSuccess(null), 4000);
+      } else {
+        setSaveError(footerJson.error || socialsJson.error || 'Gagal menyimpan perubahan.');
+      }
+    } catch (err: any) {
+      setSaveError(err.message || 'Terjadi kesalahan jaringan.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e5e7eb', overflow: 'hidden' }}>
@@ -235,40 +516,58 @@ export default function LandingPageCmsConsole() {
         padding: '0 16px'
       }}>
         {[
-          { key: 'hero', label: '1. Hero & Banner', icon: 'ri-slideshow-line' },
-          { key: 'about', label: '2. Tentang Kami', icon: 'ri-building-line' },
-          { key: 'services', label: '3. 4 Layanan Utama', icon: 'ri-tools-line' },
-          { key: 'whyChoose', label: '4. Mengapa Kami?', icon: 'ri-shield-star-line' },
-          { key: 'process', label: '5. Alur Pemesanan', icon: 'ri-flow-chart' },
-          { key: 'cta', label: '6. Banner Konsultasi', icon: 'ri-customer-service-line' },
-          { key: 'counters', label: '7. Statistik', icon: 'ri-bar-chart-box-line' },
-          { key: 'testimonials', label: '8. Testimoni', icon: 'ri-chat-smile-2-line' },
-          { key: 'footer', label: '9. Kontak & Footer', icon: 'ri-contacts-book-line' },
-          { key: 'settings', label: '⚙️ ImgBB & Media', icon: 'ri-image-add-line' },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setActiveTab(tab.key as any)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '14px 18px',
-              border: 'none',
-              borderBottom: activeTab === tab.key ? '2px solid #2563eb' : '2px solid transparent',
-              background: 'none',
-              color: activeTab === tab.key ? '#2563eb' : '#64748b',
-              fontWeight: activeTab === tab.key ? 600 : 500,
-              fontSize: '13px',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <i className={tab.icon}></i>
-            {tab.label}
-          </button>
-        ))}
+          { key: 'hero', label: '1. Hero & Banner', icon: 'ri-slideshow-line', isSection: true },
+          { key: 'about', label: '2. Tentang Kami', icon: 'ri-building-line', isSection: true },
+          { key: 'services', label: '3. 4 Layanan Utama', icon: 'ri-tools-line', isSection: true },
+          { key: 'whyChoose', label: '4. Mengapa Kami?', icon: 'ri-shield-star-line', isSection: true },
+          { key: 'process', label: '5. Alur Pemesanan', icon: 'ri-flow-chart', isSection: true },
+          { key: 'cta', label: '6. Banner Konsultasi', icon: 'ri-customer-service-line', isSection: true },
+          { key: 'counters', label: '7. Statistik', icon: 'ri-bar-chart-box-line', isSection: true },
+          { key: 'testimonials', label: '8. Testimoni', icon: 'ri-chat-smile-2-line', isSection: true },
+          { key: 'footer', label: '9. Kontak, Sosmed & Footer', icon: 'ri-contacts-book-line', isSection: true },
+          { key: 'settings', label: '⚙️ ImgBB & Media', icon: 'ri-image-add-line', isSection: false },
+        ].map((tab) => {
+          const sectionOn = !tab.isSection || isSectionEnabled(tab.key);
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key as any)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '14px 18px',
+                border: 'none',
+                borderBottom: activeTab === tab.key ? '2px solid #2563eb' : '2px solid transparent',
+                background: 'none',
+                color: activeTab === tab.key ? '#2563eb' : '#64748b',
+                fontWeight: activeTab === tab.key ? 600 : 500,
+                fontSize: '13px',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                opacity: sectionOn ? 1 : 0.7,
+              }}
+            >
+              <i className={tab.icon}></i>
+              {tab.label}
+              {tab.isSection && (
+                <span
+                  style={{
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    padding: '1px 6px',
+                    borderRadius: '999px',
+                    background: sectionOn ? '#dcfce7' : '#e2e8f0',
+                    color: sectionOn ? '#15803d' : '#475569',
+                  }}
+                >
+                  {sectionOn ? 'ON' : 'OFF'}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Contents */}
@@ -276,37 +575,12 @@ export default function LandingPageCmsConsole() {
         {/* TAB 1: HERO */}
         {activeTab === 'hero' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Hero Banner & Headline Utama
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur judul utama, narasi pendukung, gambar latar belakang, dan tombol aksi yang tampil di bagian paling atas.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('hero')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan Hero"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'hero',
+              'Pengaturan Hero Banner & Headline Utama',
+              'Atur judul utama, narasi pendukung, gambar latar belakang, dan tombol aksi yang tampil di bagian paling atas.',
+              'Simpan Perubahan Hero'
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div style={{ gridColumn: '1 / -1' }}>
@@ -399,7 +673,8 @@ export default function LandingPageCmsConsole() {
                 </label>
                 <input
                   type="text"
-                  value={hero.statsNumber || ''}
+                  placeholder="cth. 150+ (kosongkan untuk menyembunyikan angka)"
+                  value={hero.statsNumber ?? ''}
                   onChange={(e) => updateSectionField('hero', 'statsNumber', e.target.value)}
                   style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
                 />
@@ -411,19 +686,239 @@ export default function LandingPageCmsConsole() {
                 </label>
                 <input
                   type="text"
-                  value={hero.statsLabel || ''}
+                  placeholder="cth. Proyek Selesai Tepat Waktu"
+                  value={hero.statsLabel ?? ''}
                   onChange={(e) => updateSectionField('hero', 'statsLabel', e.target.value)}
                   style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
                 />
               </div>
 
+              <div
+                style={{
+                  gridColumn: '1 / -1',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 14px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                    Tampilkan Kartu Highlight Cepat di Hero
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                    Kartu mengambang di bawah Hero Banner. Matikan (OFF) jika tidak ingin menampilkan kartu highlight.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hero.showHighlight !== false}
+                  onClick={() => updateSectionField('hero', 'showHighlight', hero.showHighlight === false)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 10px 4px 5px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    background: hero.showHighlight !== false ? '#16a34a' : '#94a3b8',
+                    color: '#fff',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    minWidth: '62px',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '16px',
+                      height: '16px',
+                      borderRadius: '50%',
+                      background: '#fff',
+                      display: 'inline-block',
+                    }}
+                  />
+                  {hero.showHighlight !== false ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
               <div style={{ gridColumn: '1 / -1' }}>
                 <ImgBBUploader
-                  label="Gambar Background Banner Hero (Upload via ImgBB)"
+                  label="Gambar Background Utama Hero (Upload via ImgBB)"
                   value={hero.backgroundImage}
                   onChange={(url) => updateSectionField('hero', 'backgroundImage', url)}
                 />
               </div>
+
+              <div style={{ gridColumn: '1 / -1' }}>
+                <ImgBBUploader
+                  label="Gambar Banner 1 — Slide 1 (Upload via ImgBB)"
+                  value={hero.bannerImage1 || '/main-assets/img/hero/hero_thumb_1_1.png'}
+                  onChange={(url) => updateSectionField('hero', 'bannerImage1', url)}
+                />
+              </div>
+
+              {[
+                {
+                  slideNum: 2,
+                  enabledKey: 'slide2Enabled',
+                  titleKey: 'slide2Title',
+                  subtitleKey: 'slide2Subtitle',
+                  btnTextKey: 'slide2ButtonText',
+                  btnLinkKey: 'slide2ButtonLink',
+                  imageKey: 'bannerImage2',
+                  defaultImage: '/main-assets/img/hero/hero_thumb_1_2.png',
+                },
+                {
+                  slideNum: 3,
+                  enabledKey: 'slide3Enabled',
+                  titleKey: 'slide3Title',
+                  subtitleKey: 'slide3Subtitle',
+                  btnTextKey: 'slide3ButtonText',
+                  btnLinkKey: 'slide3ButtonLink',
+                  imageKey: 'bannerImage3',
+                  defaultImage: '/main-assets/img/hero/hero_thumb_1_3.png',
+                },
+              ].map((s) => {
+                const isSlideOn = hero[s.enabledKey] !== false;
+                return (
+                  <div
+                    key={s.slideNum}
+                    style={{
+                      gridColumn: '1 / -1',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '12px',
+                      padding: '18px 20px',
+                      background: '#f8fafc',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '10px',
+                        marginBottom: '14px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span
+                          style={{
+                            background: '#2563eb',
+                            color: '#fff',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            padding: '2px 9px',
+                            borderRadius: '6px',
+                          }}
+                        >
+                          Banner #{s.slideNum}
+                        </span>
+                        <h4 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: '#0f172a' }}>
+                          Pengaturan Konten & Gambar Banner {s.slideNum}
+                        </h4>
+                      </div>
+
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isSlideOn}
+                        onClick={() => updateSectionField('hero', s.enabledKey, !isSlideOn)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '4px 10px 4px 5px',
+                          borderRadius: '999px',
+                          border: 'none',
+                          background: isSlideOn ? '#16a34a' : '#94a3b8',
+                          color: '#fff',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          minWidth: '62px',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '16px',
+                            height: '16px',
+                            borderRadius: '50%',
+                            background: '#fff',
+                            display: 'inline-block',
+                          }}
+                        />
+                        {isSlideOn ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                      <div style={{ gridColumn: '1 / -1' }}>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                          Judul Banner {s.slideNum}
+                        </label>
+                        <input
+                          type="text"
+                          value={hero[s.titleKey] ?? ''}
+                          onChange={(e) => updateSectionField('hero', s.titleKey, e.target.value)}
+                          style={{ width: '100%', padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13.5px', background: '#fff' }}
+                        />
+                      </div>
+
+                      <div style={{ gridColumn: '1 / -1' }}>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                          Sub-Judul Banner {s.slideNum}
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={hero[s.subtitleKey] ?? ''}
+                          onChange={(e) => updateSectionField('hero', s.subtitleKey, e.target.value)}
+                          style={{ width: '100%', padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13.5px', background: '#fff' }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                          Teks Tombol Banner {s.slideNum}
+                        </label>
+                        <input
+                          type="text"
+                          value={hero[s.btnTextKey] ?? ''}
+                          onChange={(e) => updateSectionField('hero', s.btnTextKey, e.target.value)}
+                          style={{ width: '100%', padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13.5px', background: '#fff' }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                          Link Tombol Banner {s.slideNum}
+                        </label>
+                        <input
+                          type="text"
+                          value={hero[s.btnLinkKey] ?? ''}
+                          onChange={(e) => updateSectionField('hero', s.btnLinkKey, e.target.value)}
+                          style={{ width: '100%', padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13.5px', background: '#fff' }}
+                        />
+                      </div>
+
+                      <div style={{ gridColumn: '1 / -1' }}>
+                        <ImgBBUploader
+                          label={`Gambar Banner ${s.slideNum} — Slide ${s.slideNum} (Upload via ImgBB)`}
+                          value={hero[s.imageKey] || s.defaultImage}
+                          onChange={(url) => updateSectionField('hero', s.imageKey, url)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -431,37 +926,12 @@ export default function LandingPageCmsConsole() {
         {/* TAB 2: ABOUT */}
         {activeTab === 'about' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Bagian Tentang Kami (Company Profile)
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur narasi deskripsi perusahaan, tahun pengalaman, daftar poin keunggulan, dan foto kantor/tim.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('about')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan About"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'about',
+              'Pengaturan Bagian Tentang Kami (Company Profile)',
+              'Atur narasi deskripsi perusahaan, tahun pengalaman, daftar poin keunggulan, dan foto kantor/tim.',
+              'Simpan Perubahan About'
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div>
@@ -563,37 +1033,12 @@ export default function LandingPageCmsConsole() {
         {/* TAB 3: SERVICES */}
         {activeTab === 'services' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan 4 Layanan Utama Konstruksi
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur judul layanan, deskripsi, tautan, serta foto/ikon untuk Desain Arsitektur, Pembangunan, RAB, dan PBG.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('services')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan Layanan"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'services',
+              'Pengaturan 4 Layanan Utama Konstruksi',
+              'Atur judul layanan, deskripsi, tautan, serta foto/ikon untuk Desain Arsitektur, Pembangunan, RAB, dan PBG.',
+              'Simpan Perubahan Layanan'
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
               <div>
@@ -746,37 +1191,12 @@ export default function LandingPageCmsConsole() {
         {/* TAB 4: WHY CHOOSE US */}
         {activeTab === 'whyChoose' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Keunggulan Perusahaan (Why Choose Us)
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur 5 pilar kepercayaan: Tenaga Kerja, Garansi Tertulis, RAB Mengikat, Live CCTV, & Dashboard Klien.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('whyChoose')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan Keunggulan"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'whyChoose',
+              'Pengaturan Keunggulan Perusahaan (Why Choose Us)',
+              'Atur 5 pilar kepercayaan: Tenaga Kerja, Garansi Tertulis, RAB Mengikat, Live CCTV, & Dashboard Klien.',
+              'Simpan Perubahan Keunggulan'
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
               <div>
@@ -873,184 +1293,285 @@ export default function LandingPageCmsConsole() {
         )}
 
         {/* TAB 5: PROCESS */}
-        {activeTab === 'process' && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Alur Pemesanan & Tahapan Kerja (Ordering Flow)
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur 5 tahapan kerja mulai dari Konsultasi, Desain, RAB & SPK, Konstruksi & Pengawasan, hingga BAST & Garansi.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('process')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan Alur"}
-              </button>
-            </div>
+        {activeTab === 'process' && (() => {
+          const infographicIcons = [
+            { value: 'infographic-chat', label: 'Infografis: Konsultasi (Chat)' },
+            { value: 'infographic-eye', label: 'Infografis: Survey (Mata)' },
+            { value: 'infographic-puzzle', label: 'Infografis: Perencanaan (Puzzle)' },
+            { value: 'infographic-discuss', label: 'Infografis: Pembahasan RAB (Diskusi)' },
+            { value: 'infographic-contract', label: 'Infografis: Kontrak Kerja (Jabat Tangan)' },
+            { value: 'infographic-build', label: 'Infografis: Pelaksanaan (Konstruksi)' },
+            { value: 'infographic-handover', label: 'Infografis: Serah Terima (Rumah)' },
+          ];
+          const defaultInfographicSteps = [
+            { step: 'Tahap 1', title: 'Konsultasi', description: 'Diskusi kebutuhan ruang, konsep desain, estimasi anggaran awal, dan target waktu pembangunan bersama tim kami.', icon: 'infographic-chat' },
+            { step: 'Tahap 2', title: 'Survey', description: 'Peninjauan langsung ke lokasi proyek untuk pengukuran lahan, analisis kondisi eksisting, serta kesiapan akses kerja.', icon: 'infographic-eye' },
+            { step: 'Tahap 3', title: 'Perencanaan (Desain Arsitektur)', description: 'Penyusunan konsep denah, gambar kerja arsitektur, desain 3D, serta spesifikasi teknis material bangunan.', icon: 'infographic-puzzle' },
+            { step: 'Tahap 4', title: 'Pembahasan RAB', description: 'Penyusunan dan peninjauan Rencana Anggaran Biaya secara rinci dan transparan agar sesuai dengan prioritas klien.', icon: 'infographic-discuss' },
+            { step: 'Tahap 5', title: 'Kontrak Kerja', description: 'Penandatanganan Surat Perjanjian Kerja (SPK) resmi yang memuat lingkup pekerjaan, jadwal pelaksanaan, dan termin pembayaran.', icon: 'infographic-contract' },
+            { step: 'Tahap 6', title: 'Pelaksanaan Pembangunan', description: 'Pengerjaan konstruksi terstandar di lapangan dengan pengawasan mandor dan engineering serta laporan progres berkala.', icon: 'infographic-build' },
+            { step: 'Tahap 7', title: 'Serah Terima Bangunan', description: 'Pemeriksaan menyeluruh kualitas akhir (checklist BAST), serah terima kunci, dan berlakunya masa pemeliharaan atau retensi.', icon: 'infographic-handover' },
+          ];
+          const stepsList: any[] = Array.isArray(process.steps) ? process.steps : [];
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  Badge Alur
-                </label>
-                <input
-                  type="text"
-                  value={process.badge || ''}
-                  onChange={(e) => updateSectionField('process', 'badge', e.target.value)}
-                  style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  Judul Section (H2)
-                </label>
-                <input
-                  type="text"
-                  value={process.title || ''}
-                  onChange={(e) => updateSectionField('process', 'title', e.target.value)}
-                  style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', fontWeight: 600 }}
-                />
-              </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  Sub-Judul Penjelasan
-                </label>
-                <input
-                  type="text"
-                  value={process.subtitle || ''}
-                  onChange={(e) => updateSectionField('process', 'subtitle', e.target.value)}
-                  style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
-                />
-              </div>
-            </div>
+          return (
+            <div>
+              {renderSectionHeader(
+                'process',
+                'Pengaturan Infografis Alur Pemesanan (7 Tahap)',
+                'Atur label awal/akhir dan tahapan infografis alur pemesanan mulai dari Konsultasi, Survey, Perencanaan, Pembahasan RAB, Kontrak Kerja, Pelaksanaan Pembangunan, hingga Serah Terima Bangunan.',
+                'Simpan Perubahan Alur'
+              )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {(process.steps || []).map((step: any, idx: number) => (
-                <div key={idx} style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '16px', background: '#f9fafb' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr 2fr 1fr', gap: '12px', alignItems: 'center' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
-                        Nomor
-                      </label>
-                      <input
-                        type="text"
-                        value={step.step || `0${idx + 1}`}
-                        onChange={(e) => {
-                          const newSteps = [...process.steps];
-                          newSteps[idx] = { ...newSteps[idx], step: e.target.value };
-                          updateSectionField('process', 'steps', newSteps);
-                        }}
-                        style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: 700 }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
-                        Judul Tahapan
-                      </label>
-                      <input
-                        type="text"
-                        value={step.title || ''}
-                        onChange={(e) => {
-                          const newSteps = [...process.steps];
-                          newSteps[idx] = { ...newSteps[idx], title: e.target.value };
-                          updateSectionField('process', 'steps', newSteps);
-                        }}
-                        style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
-                        Deskripsi Penjelasan
-                      </label>
-                      <input
-                        type="text"
-                        value={step.description || ''}
-                        onChange={(e) => {
-                          const newSteps = [...process.steps];
-                          newSteps[idx] = { ...newSteps[idx], description: e.target.value };
-                          updateSectionField('process', 'steps', newSteps);
-                        }}
-                        style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
-                        Ikon RemixIcon
-                      </label>
-                      <input
-                        type="text"
-                        value={step.icon || ''}
-                        onChange={(e) => {
-                          const newSteps = [...process.steps];
-                          newSteps[idx] = { ...newSteps[idx], icon: e.target.value };
-                          updateSectionField('process', 'steps', newSteps);
-                        }}
-                        style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                      />
-                    </div>
-                  </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                    Badge Alur
+                  </label>
+                  <input
+                    type="text"
+                    value={process.badge || ''}
+                    onChange={(e) => updateSectionField('process', 'badge', e.target.value)}
+                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
+                  />
                 </div>
-              ))}
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                    Judul Section (H2)
+                  </label>
+                  <input
+                    type="text"
+                    value={process.title || ''}
+                    onChange={(e) => updateSectionField('process', 'title', e.target.value)}
+                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', fontWeight: 600 }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                    Label Awal Alur
+                  </label>
+                  <input
+                    type="text"
+                    value={process.startLabel || 'Tahap Pemesanan'}
+                    onChange={(e) => updateSectionField('process', 'startLabel', e.target.value)}
+                    placeholder="Tahap Pemesanan"
+                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                    Label Akhir Alur
+                  </label>
+                  <input
+                    type="text"
+                    value={process.endLabel || 'Masa Pemeliharaan / Retensi'}
+                    onChange={(e) => updateSectionField('process', 'endLabel', e.target.value)}
+                    placeholder="Masa Pemeliharaan / Retensi"
+                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
+                  />
+                </div>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
+                    Sub-Judul Penjelasan
+                  </label>
+                  <input
+                    type="text"
+                    value={process.subtitle || ''}
+                    onChange={(e) => updateSectionField('process', 'subtitle', e.target.value)}
+                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
+                  Daftar Tahapan ({stepsList.length} Tahap)
+                </div>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateSectionField('process', 'startLabel', 'Tahap Pemesanan');
+                      updateSectionField('process', 'endLabel', 'Masa Pemeliharaan / Retensi');
+                      updateSectionField('process', 'steps', defaultInfographicSteps);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #d1d5db',
+                      background: '#ffffff',
+                      color: '#374151',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Terapkan Default 7 Tahap Infografis
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextIdx = stepsList.length + 1;
+                      const newSteps = [
+                        ...stepsList,
+                        {
+                          step: `Tahap ${nextIdx}`,
+                          title: '',
+                          description: '',
+                          icon: 'ri-checkbox-circle-line',
+                        },
+                      ];
+                      updateSectionField('process', 'steps', newSteps);
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#111827',
+                      color: '#ffffff',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    + Tambah Tahap
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {stepsList.map((step: any, idx: number) => {
+                  const currentIcon = step.icon || '';
+                  const isInfographicPreset = infographicIcons.some((opt) => opt.value === currentIcon);
+
+                  return (
+                    <div key={idx} style={{ border: '1px solid #e5e7eb', borderRadius: '10px', padding: '16px', background: '#f9fafb' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '110px 1.2fr 1.8fr 1.2fr auto', gap: '12px', alignItems: 'end' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                            Label Tahap
+                          </label>
+                          <input
+                            type="text"
+                            value={step.step || `Tahap ${idx + 1}`}
+                            onChange={(e) => {
+                              const newSteps = [...stepsList];
+                              newSteps[idx] = { ...newSteps[idx], step: e.target.value };
+                              updateSectionField('process', 'steps', newSteps);
+                            }}
+                            style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: 700 }}
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                            Judul Tahapan
+                          </label>
+                          <input
+                            type="text"
+                            value={step.title || ''}
+                            onChange={(e) => {
+                              const newSteps = [...stepsList];
+                              newSteps[idx] = { ...newSteps[idx], title: e.target.value };
+                              updateSectionField('process', 'steps', newSteps);
+                            }}
+                            style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                            Deskripsi Penjelasan
+                          </label>
+                          <input
+                            type="text"
+                            value={step.description || ''}
+                            onChange={(e) => {
+                              const newSteps = [...stepsList];
+                              newSteps[idx] = { ...newSteps[idx], description: e.target.value };
+                              updateSectionField('process', 'steps', newSteps);
+                            }}
+                            style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                            Ikon Infografis / RemixIcon
+                          </label>
+                          <select
+                            value={isInfographicPreset ? currentIcon : '__custom__'}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const newSteps = [...stepsList];
+                              newSteps[idx] = {
+                                ...newSteps[idx],
+                                icon: val === '__custom__' ? (isInfographicPreset ? 'ri-checkbox-circle-line' : currentIcon) : val,
+                              };
+                              updateSectionField('process', 'steps', newSteps);
+                            }}
+                            style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', background: '#ffffff' }}
+                          >
+                            {infographicIcons.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                            <option value="__custom__">Kustom (Kelas RemixIcon ri-*)</option>
+                          </select>
+                          {!isInfographicPreset && (
+                            <input
+                              type="text"
+                              value={currentIcon}
+                              placeholder="contoh: ri-tools-line"
+                              onChange={(e) => {
+                                const newSteps = [...stepsList];
+                                newSteps[idx] = { ...newSteps[idx], icon: e.target.value };
+                                updateSectionField('process', 'steps', newSteps);
+                              }}
+                              style={{ width: '100%', marginTop: '6px', padding: '7px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '12px' }}
+                            />
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newSteps = stepsList.filter((_, itemIdx) => itemIdx !== idx);
+                            updateSectionField('process', 'steps', newSteps);
+                          }}
+                          style={{
+                            padding: '8px 12px',
+                            borderRadius: '6px',
+                            border: '1px solid #fecaca',
+                            background: '#fef2f2',
+                            color: '#dc2626',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            height: '36px',
+                          }}
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* TAB 6: CTA BANNER */}
         {activeTab === 'cta' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Banner Konsultasi Proyek (CTA)
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur ajakan aksi konsultasi cepat gratis dan nomor kontak WhatsApp hotline.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('cta')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan CTA"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'cta',
+              'Pengaturan Banner Konsultasi Proyek (CTA)',
+              'Atur ajakan aksi konsultasi cepat gratis dan nomor kontak WhatsApp hotline.',
+              'Simpan Perubahan CTA'
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div style={{ gridColumn: '1 / -1' }}>
@@ -1131,37 +1652,12 @@ export default function LandingPageCmsConsole() {
         {/* TAB 7: COUNTERS */}
         {activeTab === 'counters' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Angka Statistik Pencapaian
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur 4 metrik pencapaian Halo Bangun (Proyek Selesai, Kepuasan, Tenaga Ahli, Pengalaman).
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('counters')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan Statistik"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'counters',
+              'Pengaturan Angka Statistik Pencapaian',
+              'Atur 4 metrik pencapaian Halo Bangun (Proyek Selesai, Kepuasan, Tenaga Ahli, Pengalaman).',
+              'Simpan Perubahan Statistik'
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
               {(counters.items || []).map((cnt: any, idx: number) => (
@@ -1226,37 +1722,12 @@ export default function LandingPageCmsConsole() {
         {/* TAB 8: TESTIMONIALS */}
         {activeTab === 'testimonials' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Ulasan & Testimoni Klien
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur testimoni klien, nama pemilik proyek, ulasan pengalaman, rating bintang, dan foto avatar.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('testimonials')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan Testimoni"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'testimonials',
+              'Pengaturan Ulasan & Testimoni Klien',
+              'Atur testimoni klien, nama pemilik proyek, ulasan pengalaman, rating bintang, dan foto avatar.',
+              'Simpan Perubahan Testimoni'
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {(testimonials.items || []).map((t: any, idx: number) => (
@@ -1346,40 +1817,16 @@ export default function LandingPageCmsConsole() {
           </div>
         )}
 
-        {/* TAB 9: FOOTER & CONTACT */}
+        {/* TAB 9: FOOTER, SOSMED & CONTACT */}
         {activeTab === 'footer' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <div>
-                <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#111827', margin: 0 }}>
-                  Pengaturan Footer, Kontak & Informasi Kantor
-                </h3>
-                <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0 0' }}>
-                  Atur alamat kantor wilayah (Yogyakarta & Jawa Barat), jam operasional, WhatsApp, email, dan sosial media.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('footer')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 20px',
-                  background: '#2563eb',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: saving ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <i className={saving ? "ri-loader-4-line ri-spin" : "ri-save-line"}></i>
-                {saving ? "Menyimpan..." : "Simpan Perubahan Footer"}
-              </button>
-            </div>
+            {renderSectionHeader(
+              'footer',
+              'Pengaturan Kontak, Sosial Media & Footer',
+              'Atur alamat kantor wilayah, jam operasional, WhatsApp, email, serta sosial media dinamis untuk Header & Footer laman depan.',
+              'Simpan Footer & Sosmed',
+              handleSaveFooterAndSocials
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div>
@@ -1466,43 +1913,7 @@ export default function LandingPageCmsConsole() {
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  Instagram URL
-                </label>
-                <input
-                  type="text"
-                  value={footer.socials?.instagram || ''}
-                  onChange={(e) => updateSectionField('footer', 'socials', { ...footer.socials, instagram: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  Facebook URL
-                </label>
-                <input
-                  type="text"
-                  value={footer.socials?.facebook || ''}
-                  onChange={(e) => updateSectionField('footer', 'socials', { ...footer.socials, facebook: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-                  YouTube URL
-                </label>
-                <input
-                  type="text"
-                  value={footer.socials?.youtube || ''}
-                  onChange={(e) => updateSectionField('footer', 'socials', { ...footer.socials, youtube: e.target.value })}
-                  style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
-                />
-              </div>
-
-              <div>
+              <div style={{ gridColumn: '1 / -1' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
                   Teks Hak Cipta (Copyright)
                 </label>
@@ -1512,6 +1923,457 @@ export default function LandingPageCmsConsole() {
                   onChange={(e) => updateSectionField('footer', 'copyright', e.target.value)}
                   style={{ width: '100%', padding: '10px 14px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
                 />
+              </div>
+
+              {/* Dynamic Social Media Manager */}
+              <div
+                style={{
+                  gridColumn: '1 / -1',
+                  marginTop: '8px',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '20px',
+                  background: '#f8fafc',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <i className="ri-share-line" style={{ color: '#2563eb' }}></i>
+                      Pengaturan Sosial Media Dinamis Laman Depan
+                    </h4>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#64748b' }}>
+                      Tambah, urutkan, atau aktif/nonaktifkan (ON/OFF) tautan sosmed. Otomatis tampil di Topbar Header & Footer website.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddSocialItem}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                      background: '#0f172a',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <i className="ri-add-line"></i> Tambah Sosmed
+                  </button>
+                </div>
+
+                {/* Global Display ON/OFF Toggles */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                    gap: '12px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 14px',
+                      background: '#fff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                        Tampilkan di Topbar Header
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                        Ikon sosmed di baris atas navigasi
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={socialsConfig.showInHeader}
+                      onClick={() => updateSocialsConfig({ ...socialsConfig, showInHeader: !socialsConfig.showInHeader })}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '4px 10px 4px 5px',
+                        borderRadius: '999px',
+                        border: 'none',
+                        background: socialsConfig.showInHeader ? '#16a34a' : '#cbd5e1',
+                        color: '#fff',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'background 0.2s',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '18px',
+                          height: '18px',
+                          borderRadius: '50%',
+                          background: '#fff',
+                          display: 'inline-block',
+                        }}
+                      />
+                      {socialsConfig.showInHeader ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 14px',
+                      background: '#fff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                        Tampilkan di Footer
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                        Kolom Media Sosial di bagian bawah
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={socialsConfig.showInFooter}
+                      onClick={() => updateSocialsConfig({ ...socialsConfig, showInFooter: !socialsConfig.showInFooter })}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '4px 10px 4px 5px',
+                        borderRadius: '999px',
+                        border: 'none',
+                        background: socialsConfig.showInFooter ? '#16a34a' : '#cbd5e1',
+                        color: '#fff',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'background 0.2s',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '18px',
+                          height: '18px',
+                          borderRadius: '50%',
+                          background: '#fff',
+                          display: 'inline-block',
+                        }}
+                      />
+                      {socialsConfig.showInFooter ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Dynamic Social Items List */}
+                {socialsConfig.items.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '24px',
+                      textAlign: 'center',
+                      background: '#fff',
+                      border: '1px dashed #cbd5e1',
+                      borderRadius: '10px',
+                      color: '#64748b',
+                      fontSize: '13px',
+                    }}
+                  >
+                    Belum ada tautan sosial media. Klik <strong>+ Tambah Sosmed</strong> untuk menambahkan.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {socialsConfig.items.map((item, idx) => {
+                      const meta = getPlatformMeta(item.platform);
+                      return (
+                        <div
+                          key={item.id}
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '10px',
+                            alignItems: 'center',
+                            padding: '12px',
+                            background: item.enabled ? '#fff' : '#f1f5f9',
+                            border: `1px solid ${item.enabled ? '#cbd5e1' : '#e2e8f0'}`,
+                            borderRadius: '10px',
+                            opacity: item.enabled ? 1 : 0.75,
+                          }}
+                        >
+                          {/* Icon Badge */}
+                          <div
+                            style={{
+                              width: '36px',
+                              height: '36px',
+                              borderRadius: '8px',
+                              background: `${meta.color}18`,
+                              color: meta.color,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '18px',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <i className={meta.iconClass}></i>
+                          </div>
+
+                          {/* Platform Select */}
+                          <select
+                            value={item.platform}
+                            onChange={(e) => {
+                              const nextPlatform = e.target.value as SocialPlatformKey;
+                              const nextMeta = getPlatformMeta(nextPlatform);
+                              handleUpdateSocialItem(idx, {
+                                platform: nextPlatform,
+                                label: nextMeta.label,
+                              });
+                            }}
+                            style={{
+                              width: '165px',
+                              flexShrink: 0,
+                              padding: '8px 10px',
+                              border: '1px solid #d1d5db',
+                              borderRadius: '6px',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              background: '#fff',
+                            }}
+                          >
+                            {SOCIAL_PLATFORM_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          {/* URL Input */}
+                          <input
+                            type="text"
+                            placeholder={meta.placeholder}
+                            value={item.url}
+                            onChange={(e) => handleUpdateSocialItem(idx, { url: e.target.value })}
+                            style={{
+                              flex: '1 1 220px',
+                              minWidth: 0,
+                              padding: '8px 12px',
+                              border: '1px solid #d1d5db',
+                              borderRadius: '6px',
+                              fontSize: '13px',
+                              background: '#fff',
+                            }}
+                          />
+
+                          {/* Live Visibility Status */}
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              whiteSpace: 'nowrap',
+                              background:
+                                !item.enabled
+                                  ? '#e2e8f0'
+                                  : item.url.trim()
+                                  ? '#dcfce7'
+                                  : '#fef3c7',
+                              color:
+                                !item.enabled
+                                  ? '#475569'
+                                  : item.url.trim()
+                                  ? '#15803d'
+                                  : '#92400e',
+                            }}
+                          >
+                            {!item.enabled
+                              ? 'OFF'
+                              : item.url.trim()
+                              ? 'Tampil'
+                              : 'Kosong (Tersembunyi)'}
+                          </span>
+
+                          {/* Per-Item Toggle ON / OFF */}
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={item.enabled}
+                            title={item.enabled ? 'Aktif (Klik untuk nonaktifkan)' : 'Nonaktif (Klik untuk aktifkan)'}
+                            onClick={() => handleUpdateSocialItem(idx, { enabled: !item.enabled })}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '5px 10px 5px 5px',
+                              borderRadius: '999px',
+                              border: 'none',
+                              background: item.enabled ? '#16a34a' : '#94a3b8',
+                              color: '#fff',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              minWidth: '64px',
+                              justifyContent: 'space-between',
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: '16px',
+                                height: '16px',
+                                borderRadius: '50%',
+                                background: '#fff',
+                                display: 'inline-block',
+                              }}
+                            />
+                            {item.enabled ? 'ON' : 'OFF'}
+                          </button>
+
+                          {/* Reorder & Delete Actions */}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => handleMoveSocialItem(idx, -1)}
+                              title="Pindah ke atas"
+                              style={{
+                                width: '30px',
+                                height: '30px',
+                                borderRadius: '6px',
+                                border: '1px solid #e2e8f0',
+                                background: '#fff',
+                                color: idx === 0 ? '#cbd5e1' : '#334155',
+                                cursor: idx === 0 ? 'not-allowed' : 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <i className="ri-arrow-up-s-line"></i>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === socialsConfig.items.length - 1}
+                              onClick={() => handleMoveSocialItem(idx, 1)}
+                              title="Pindah ke bawah"
+                              style={{
+                                width: '30px',
+                                height: '30px',
+                                borderRadius: '6px',
+                                border: '1px solid #e2e8f0',
+                                background: '#fff',
+                                color: idx === socialsConfig.items.length - 1 ? '#cbd5e1' : '#334155',
+                                cursor: idx === socialsConfig.items.length - 1 ? 'not-allowed' : 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <i className="ri-arrow-down-s-line"></i>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSocialItem(idx)}
+                              title="Hapus sosmed"
+                              style={{
+                                width: '30px',
+                                height: '30px',
+                                borderRadius: '6px',
+                                border: '1px solid #fecaca',
+                                background: '#fef2f2',
+                                color: '#dc2626',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <i className="ri-delete-bin-line"></i>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Active Icons Preview */}
+                <div
+                  style={{
+                    marginTop: '14px',
+                    padding: '12px 14px',
+                    background: '#fff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                    Preview Ikon Tampil di Laman Depan:
+                    <span style={{ fontWeight: 400, color: '#64748b', marginLeft: '6px' }}>
+                      (URL kosong / OFF otomatis disembunyikan)
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    {socialsConfig.items.filter((i) => i.enabled && i.url.trim()).length === 0 ? (
+                      <span style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic' }}>
+                        Tidak ada ikon yang tampil
+                      </span>
+                    ) : (
+                      socialsConfig.items
+                        .filter((i) => i.enabled && i.url.trim())
+                        .map((i) => {
+                          const m = getPlatformMeta(i.platform);
+                          return (
+                            <span
+                              key={i.id}
+                              title={`${m.label}: ${i.url}`}
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '8px',
+                                background: `${m.color}18`,
+                                color: m.color,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '16px',
+                              }}
+                            >
+                              <i className={m.iconClass}></i>
+                            </span>
+                          );
+                        })
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

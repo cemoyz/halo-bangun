@@ -107,10 +107,10 @@ function LoginFormContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [selectedDemoRole, setSelectedDemoRole] = useState<string | null>(null);
+  const [selectedDemoEmail, setSelectedDemoEmail] = useState<string | null>(null);
 
   const handleSelectDemo = (demo: typeof DEMO_ACCOUNTS[0]) => {
-    setSelectedDemoRole(demo.role);
+    setSelectedDemoEmail(demo.email);
     setEmail(demo.email);
     setPassword('password123');
     setErrorMessage('');
@@ -479,10 +479,10 @@ function LoginFormContent() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {DEMO_ACCOUNTS.map((demo) => {
-                const isSelected = selectedDemoRole === demo.role || email === demo.email;
+                const isSelected = selectedDemoEmail === demo.email || email === demo.email;
                 return (
                   <div
-                    key={demo.role}
+                    key={demo.email}
                     onClick={() => handleSelectDemo(demo)}
                     style={{
                       background: isSelected ? 'rgba(249, 115, 22, 0.1)' : '#1e293b',

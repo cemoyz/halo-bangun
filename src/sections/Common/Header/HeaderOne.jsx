@@ -2,18 +2,44 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import MultiPageMobileMenu from "../MultiPageMobileMenu/MultiPageMobileMenu";
+import { getActiveSocialLinks } from "@/lib/socials";
 
-const HeaderOne = () => {
+const HeaderOne = ({ socialsData = undefined }) => {
     const [isSticky, setIsSticky] = useState(false);
     const [isPopupOpen, setIsPopupOpen] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isSideBarOpen, setIsSideBarOpen] = useState(false);
+    const [stickyHeight, setStickyHeight] = useState(0);
+    const [remoteSocials, setRemoteSocials] = useState(socialsData || null);
+    const [legacyFooterSocials, setLegacyFooterSocials] = useState(null);
     const sidebarRef = useRef(null);
+    const stickyRef = useRef(null);
+
+    useEffect(() => {
+        if (socialsData) {
+            setRemoteSocials(socialsData);
+            return;
+        }
+        fetch('/api/landing-content')
+            .then((res) => res.json())
+            .then((json) => {
+                if (json.success && json.data) {
+                    if (json.data.socials) setRemoteSocials(json.data.socials);
+                    if (json.data.footer?.socials) setLegacyFooterSocials(json.data.footer.socials);
+                }
+            })
+            .catch(() => {});
+    }, [socialsData]);
+
+    const activeSocials = getActiveSocialLinks(remoteSocials, legacyFooterSocials);
 
 
     useEffect(() => {
         const handleScroll = () => {
             if (window.scrollY > 500) {
+                if (stickyRef.current && !isSticky) {
+                    setStickyHeight(stickyRef.current.offsetHeight);
+                }
                 setIsSticky(true);
             } else {
                 setIsSticky(false);
@@ -23,7 +49,7 @@ const HeaderOne = () => {
         return () => {
             window.removeEventListener('scroll', handleScroll);
         };
-    }, []);
+    }, [isSticky]);
 
     const handleSearchPopupOpen = () => {
         setIsPopupOpen(true);
@@ -75,7 +101,7 @@ const HeaderOne = () => {
                     <div className="widget widget-about footer-widget">
                         <div className="footer-logo footer-img">
                             <Link href="/">
-                                <img src="/main-assets/img/logo.svg" alt="logo" width={100} height={50} />
+                                <img src="/main-assets/img/logohitam.png" alt="Halo Bangun" style={{ height: '42px', width: 'auto' }} />
                             </Link>
                         </div>
                         <p className="about-text mb-4">
@@ -95,61 +121,61 @@ const HeaderOne = () => {
                                 <i className="ri-mail-line space-right-sidebar-icon"></i>halo@halobangun.id
                             </Link>
                         </p>
-                        <div className="social-btn style3 mt-30">
-                            <Link href="https://www.twitter.com/"><i className="ri-twitter-x-line"></i></Link>
-                            <Link href="https://instagram.com/"><i className="ri-instagram-line"></i></Link>
-                            <Link href="https://facebook.com/"><i className="ri-facebook-fill"></i></Link>
-                            <Link href="https://linkedin.com/"><i className="ri-linkedin-fill"></i></Link>
-                        </div>
+                        {activeSocials.items.length > 0 && (
+                            <div className="social-btn style3 mt-30">
+                                {activeSocials.items.map((item) => (
+                                    <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.label}>
+                                        <i className={item.iconClass}></i>
+                                    </a>
+                                ))}
+                            </div>
+                        )}
                         <div className="recent-post-wrap mt-40">
                             <div className="recent-post">
                                 <div className="media-img">
-                                    <Link href="/pages/innerpage/blog-details">
+                                    <Link href="/articles">
                                         <img src="/main-assets/img/blog/recent-post1.png" alt="Blog Image" width={100} height={100} />
                                     </Link>
                                 </div>
                                 <div className="media-body">
                                     <h4 className="post-title">
-                                        <Link className="text-inherit" href="/pages/innerpage/blog-details">Best features of
-                                            Building construction work</Link>
+                                        <Link className="text-inherit" href="/articles">Panduan Material Konstruksi Tahan Gempa</Link>
                                     </h4>
                                     <div className="recent-post-meta">
-                                        <Link href="/pages/innerpage/blog">By Nicholes</Link>
-                                        <Link href="/pages/innerpage/blog">30 min ago</Link>
+                                        <Link href="/articles">Tim Arsitek</Link>
+                                        <Link href="/articles">Teknik Konstruksi</Link>
                                     </div>
                                 </div>
                             </div>
                             <div className="recent-post">
                                 <div className="media-img">
-                                    <Link href="/pages/innerpage/blog-details">
+                                    <Link href="/articles">
                                         <img src="/main-assets/img/blog/recent-post2.png" alt="Blog Image" width={100} height={100} />
                                     </Link>
                                 </div>
                                 <div className="media-body">
                                     <h4 className="post-title">
-                                        <Link className="text-inherit" href="/pages/innerpage/blog-details">The beast team is a
-                                            around and how we make it</Link>
+                                        <Link className="text-inherit" href="/articles">Syarat Pengurusan PBG di Yogyakarta</Link>
                                     </h4>
                                     <div className="recent-post-meta">
-                                        <Link href="/pages/innerpage/blog">By Nicholes</Link>
-                                        <Link href="/pages/innerpage/blog">2 days ago</Link>
+                                        <Link href="/articles">Tim Legal</Link>
+                                        <Link href="/articles">Legalitas &amp; PBG</Link>
                                     </div>
                                 </div>
                             </div>
                             <div className="recent-post">
                                 <div className="media-img">
-                                    <Link href="/pages/innerpage/blog-details">
+                                    <Link href="/articles">
                                         <img src="/main-assets/img/blog/recent-post4.png" alt="Blog Image" width={100} height={100} />
                                     </Link>
                                 </div>
                                 <div className="media-body">
                                     <h4 className="post-title">
-                                        <Link className="text-inherit" href="/pages/innerpage/blog-details">A well designed
-                                            construction website is user accessible</Link>
+                                        <Link className="text-inherit" href="/articles">Mengenal Kurva S Transparansi Proyek</Link>
                                     </h4>
                                     <div className="recent-post-meta">
-                                        <Link href="/pages/innerpage/blog">By Nicholes</Link>
-                                        <Link href="/pages/innerpage/blog">3 week ago</Link>
+                                        <Link href="/articles">Project Manager</Link>
+                                        <Link href="/articles">Manajemen Proyek</Link>
                                     </div>
                                 </div>
                             </div>
@@ -157,100 +183,101 @@ const HeaderOne = () => {
                     </div>
                 </div>
             </div>
-            <MultiPageMobileMenu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen}></MultiPageMobileMenu>
-            <header className="nav-header header-layout1 header-decoration">
-                <div className="header-top">
-                    <div className="container">
-                        <div className="row justify-content-center justify-content-lg-between align-items-center gy-2 ">
-                            <div className="col-auto d-none d-lg-block">
-                                <div className="header-top-left">
-                                    <div className="header-links">
-                                        <ul>
-                                            <li>
-                                                <div className="social-links">
-                                                    <Link href="https://www.facebook.com/"><i className="ri-facebook-fill"></i></Link>
-                                                    <Link href="https://www.twitter.com/"><i className="ri-twitter-x-fill"></i></Link>
-                                                    <Link href="https://www.instagram.com/"><i className="ri-instagram-line"></i></Link>
-                                                    <Link href="https://www.linkedin.com/"><i className="ri-linkedin-fill"></i></Link>
-                                                </div>
-                                            </li>
-                                        </ul>
+            <MultiPageMobileMenu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} showContact={false} socialItems={activeSocials.showInHeader ? activeSocials.items : []}></MultiPageMobileMenu>
+            <header className="nav-header header-layout1 header-decoration hb-header-responsive" style={{ minHeight: isSticky && stickyHeight ? `${stickyHeight}px` : undefined }}>
+                <div ref={stickyRef} className={`sticky-wrapper ${isSticky ? 'sticky' : ''}`}>
+                    <div className="hb-header-shell">
+                        {/* Left Logo Slot */}
+                        <div className="hb-header-logo-slot">
+                            <Link href="/" className="hb-header-logo-link">
+                                <img src="/main-assets/img/logohitam.png" alt="Halo Bangun" />
+                            </Link>
+                        </div>
+
+                        {/* Center Stack: Top Info Bar + Main Menu Row */}
+                        <div className="hb-header-center">
+                            <div className="header-top d-none d-md-block">
+                                <div className="hb-header-top-inner">
+                                    {activeSocials.showInHeader && activeSocials.items.length > 0 && (
+                                        <div className="hb-header-top-left d-none d-lg-flex">
+                                            <div className="social-links">
+                                                {activeSocials.items.map((item) => (
+                                                    <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
+                                                        <i className={item.iconClass}></i>
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div className="hb-header-top-right">
+                                        <div className="header-links ps-0">
+                                            <ul>
+                                                <li><i className="ri-time-line"></i><span>Senin - Minggu / 08.00 - 21.00 WIB</span></li>
+                                                <li><i className="ri-map-pin-line"></i><span>D.I. Yogyakarta, Jateng & Jabar</span></li>
+                                            </ul>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                            <div className="col-auto">
-                                <div className="header-top-right">
-                                    <div className="header-links ps-0">
-                                        <ul>
-                                            <li><i className="ri-time-line"></i>Senin - Minggu / 08.00 - 21.00 WIB</li>
-                                            <li><i className="ri-map-pin-line"></i><span>D.I. Yogyakarta, Jateng & Jabar</span></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div className={`sticky-wrapper ${isSticky ? 'sticky' : ''}`}>
-                    <div className="menu-area">
-                        <div className="header-navbar-logo">
-                            <Link href="/"><img src="/main-assets/img/logo.svg" alt="logo" /></Link>
-                        </div>
-                        <div className="logo-bg"></div>
-                        <div className="container">
-                            <div className="row align-items-center justify-content-lg-start justify-content-between">
-                                <div className="col-auto d-xxl-none d-block">
-                                    <div className="header-logo">
-                                        <Link href="/"><img src="/main-assets/img/logo.svg" alt="logo" /></Link>
-                                    </div>
-                                </div>
-                                <div className="col-auto menu-bar ms-xxl-0">
-                                    <nav className="main-menu d-none d-lg-inline-block">
-                                        <ul>
-                                            <li>
-                                                <Link href="/">BERANDA</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/about">TENTANG KAMI</Link>
-                                            </li>
-                                            <li className="menu-item-has-children">
-                                                <Link href="#">LAYANAN</Link>
-                                                <ul className="sub-menu">
-                                                    <li><Link href="/pages/innerpage/service">Semua Layanan</Link></li>
-                                                    <li><Link href="/pages/innerpage/service-details">Detail Layanan</Link></li>
-                                                </ul>
-                                            </li>
-                                            <li>
-                                                <Link href="/portfolio">PORTOFOLIO</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/articles">ARTIKEL</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/pages/innerpage/contact">KONTAK</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/login" style={{ color: '#f97316', fontWeight: 700 }}><i className="ri-user-shared-line me-1"></i>PORTAL KLIEN</Link>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                    <div className="navbar-right d-inline-flex d-lg-none">
-                                        <button onClick={handleMobileMenuOpen} type="button" className="menu-toggle icon-btn"><i className="ri-menu-line"></i></button>
-                                    </div>
-                                </div>
-                                <div className="col-auto d-xl-block d-none space-left">
-                                    <div className="header-button">
+
+                            <div className="menu-area hb-menu-area">
+                                <nav className="main-menu d-none d-lg-block">
+                                    <ul>
+                                        <li>
+                                            <Link href="/">BERANDA</Link>
+                                        </li>
+                                        <li>
+                                            <Link href="/about">TENTANG KAMI</Link>
+                                        </li>
+                                        <li className="menu-item-has-children">
+                                            <Link href="/layanan">LAYANAN</Link>
+                                            <ul className="sub-menu">
+                                                <li><Link href="/layanan/desain-arsitektur">Desain Arsitektur</Link></li>
+                                                <li><Link href="/layanan/konstruksi">Konstruksi</Link></li>
+                                                <li><Link href="/layanan/renovasi">Renovasi</Link></li>
+                                                <li><Link href="/layanan/pengurusan-izin-pbg">Pengurusan Izin PBG</Link></li>
+                                            </ul>
+                                        </li>
+                                        <li>
+                                            <Link href="/portfolio">PORTOFOLIO</Link>
+                                        </li>
+                                        <li>
+                                            <Link href="/articles">ARTIKEL</Link>
+                                        </li>
+                                        <li>
+                                            <Link href="/login" style={{ color: '#f97316', fontWeight: 700 }}><i className="ri-user-shared-line me-1"></i>PORTAL KLIEN</Link>
+                                        </li>
+                                    </ul>
+                                </nav>
+
+                                <div className="hb-header-actions">
+                                    <div className="header-button d-none d-xl-flex">
                                         <Link href="/login" className="btn header-one-extra-style">PORTAL LOGIN <i className="ri-arrow-right-up-line"></i></Link>
-                                        <button onClick={handleSearchPopupOpen} type="button" className="search-btn searchBoxToggler simple-icon">
+                                        <button onClick={handleSearchPopupOpen} type="button" className="search-btn searchBoxToggler simple-icon" aria-label="Cari">
                                             <i className="ri-search-line"></i>
                                         </button>
-                                        <button onClick={handleSideBarOpen} type="button" className="sidebar-btn sideMenuToggler simple-icon">
+                                        <button onClick={handleSideBarOpen} type="button" className="sidebar-btn sideMenuToggler simple-icon" aria-label="Info Perusahaan">
                                             <i className="ri-grid-fill"></i>
                                         </button>
                                     </div>
+                                    <div className="d-none d-lg-flex d-xl-none hb-tablet-icons">
+                                        <button onClick={handleSearchPopupOpen} type="button" className="search-btn searchBoxToggler simple-icon" aria-label="Cari">
+                                            <i className="ri-search-line"></i>
+                                        </button>
+                                        <button onClick={handleSideBarOpen} type="button" className="sidebar-btn sideMenuToggler simple-icon" aria-label="Info Perusahaan">
+                                            <i className="ri-grid-fill"></i>
+                                        </button>
+                                    </div>
+                                    <div className="navbar-right d-inline-flex d-lg-none">
+                                        <button onClick={handleMobileMenuOpen} type="button" className="menu-toggle icon-btn" aria-label="Buka Menu">
+                                            <i className="ri-menu-line"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+
+                        {/* Right WhatsApp CTA Slot */}
                         <div className="navbar-right-desc d-xxl-flex d-none" style={{ backgroundImage: "url('/main-assets/img/bg/header-1-bg.png')" }}>
                             <div className="icon-btn">
                                 <i className="ri-phone-fill"></i>

@@ -8,8 +8,9 @@ import Scroll from '@/sections/Common/Scroll';
 import FloatingWhatsApp from '@/components/public/FloatingWhatsApp';
 import prisma from '@/lib/prisma';
 import { formatSafeImageUrl } from '@/lib/imgbb';
+import { getCachedLandingContent, getCachedPublishedArticles } from '@/lib/publicQueries';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 interface Props {
   params: Promise<{
@@ -33,30 +34,26 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function ArticleDetailPage({ params }: Props) {
   const { slug } = await params;
-  const article = await prisma.article.findUnique({
-    where: { slug },
-    include: { author: true },
-  });
+  const [content, article, allPublished] = await Promise.all([
+    getCachedLandingContent(),
+    prisma.article.findUnique({
+      where: { slug },
+      include: { author: true },
+    }),
+    getCachedPublishedArticles(5),
+  ]);
 
   if (!article) notFound();
 
-  // Increment views
-  try {
-    await prisma.article.update({
+  // Increment views non-blocking so TTFB is never delayed
+  void prisma.article
+    .update({
       where: { id: article.id },
       data: { views: { increment: 1 } },
-    });
-  } catch (err) {}
+    })
+    .catch(() => {});
 
-  // Fetch recent articles for sidebar
-  const recentArticles = await prisma.article.findMany({
-    where: {
-      id: { not: article.id },
-      status: 'PUBLISHED',
-    },
-    take: 4,
-    orderBy: { published_at: 'desc' },
-  });
+  const recentArticles = allPublished.filter((a: any) => a.id !== article.id).slice(0, 4);
 
   const pubDate = new Date(article.published_at || article.createdAt || Date.now());
   const day = pubDate.getDate().toString().padStart(2, '0');
@@ -65,7 +62,7 @@ export default async function ArticleDetailPage({ params }: Props) {
 
   return (
     <>
-      <HeaderOne />
+      <HeaderOne socialsData={content?.socials} />
       <BreadcumbThree title={article.title} />
 
       <section className="blog-area space-top space-extra-bottom">
@@ -287,9 +284,9 @@ export default async function ArticleDetailPage({ params }: Props) {
         </div>
       </section>
 
-      <FooterTwo />
+      <FooterTwo data={content?.footer} socialsData={content?.socials} />
       <Scroll />
-      <FloatingWhatsApp />
+      <FloatingWhatsApp phoneNumber={content?.footer?.phone} />
     </>
   );
 }

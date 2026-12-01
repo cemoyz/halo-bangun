@@ -3,28 +3,31 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { DEFAULT_LANDING_DATA } from "@/lib/landingContent";
+import { getActiveSocialLinks } from "@/lib/socials";
 
-const FooterTwo = ({ data = undefined }) => {
+const FooterTwo = ({ data = undefined, socialsData = undefined }) => {
     const [footerData, setFooterData] = useState(data || DEFAULT_LANDING_DATA.footer);
+    const [remoteSocials, setRemoteSocials] = useState(socialsData || null);
 
     useEffect(() => {
-        if (data) {
-            setFooterData(data);
-            return;
-        }
+        if (data) setFooterData(data);
+        if (socialsData) setRemoteSocials(socialsData);
+        if (data && socialsData) return;
+
         fetch('/api/landing-content')
             .then((res) => res.json())
             .then((json) => {
-                if (json.success && json.data?.footer) {
-                    setFooterData(json.data.footer);
+                if (json.success && json.data) {
+                    if (!data && json.data.footer) setFooterData(json.data.footer);
+                    if (!socialsData && json.data.socials) setRemoteSocials(json.data.socials);
                 }
             })
             .catch(() => {});
-    }, [data]);
+    }, [data, socialsData]);
 
     const activeFooter = footerData || DEFAULT_LANDING_DATA.footer;
     const waLink = activeFooter.whatsapp || `https://wa.me/62${(activeFooter.phone || '082135450404').replace(/^0/, '').replace(/[^0-9]/g, '')}`;
-    const socials = activeFooter.socials || DEFAULT_LANDING_DATA.footer.socials;
+    const activeSocials = getActiveSocialLinks(remoteSocials, activeFooter.socials);
 
     return (
         <div>
@@ -36,7 +39,11 @@ const FooterTwo = ({ data = undefined }) => {
                     <div className="footer-top-1">
                         <div className="footer-logo">
                             <Link href="/">
-                                <img src="/main-assets/img/logo-white.svg" alt={activeFooter.companyName || "Halo Bangun"} />
+                                <img
+                                    src="/main-assets/img/logoputih.png"
+                                    alt={activeFooter.companyName || "Halo Bangun"}
+                                    style={{ height: '48px', width: 'auto', maxWidth: '220px' }}
+                                />
                             </Link>
                         </div>
                         <div className="subscribe-box">
@@ -57,8 +64,8 @@ const FooterTwo = ({ data = undefined }) => {
                         </div>
                     </div>
                     <div className="widget-area">
-                        <div className="row justify-content-between">
-                            <div className="col-md-6 col-xl-3">
+                        <div className="row justify-content-between gy-40">
+                            <div className="col-md-6 col-xl-4">
                                 <div className="widget widget-about footer-widget">
                                     <h3 className="widget_title">{activeFooter.companyName || "Halo Bangun"}</h3>
                                     <p className="about-text">
@@ -70,31 +77,7 @@ const FooterTwo = ({ data = undefined }) => {
                                     </p>
                                 </div>
                             </div>
-                            <div className="col-md-6 col-xl-auto">
-                                <div className="widget widget_nav_menu footer-widget">
-                                    <h3 className="widget_title">Tautan Cepat</h3>
-                                    <div className="menu-all-pages-container grid-style">
-                                        <ul className="menu">
-                                            <li>
-                                                <Link href="/">Beranda</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/about">Tentang Kami</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/portfolio">Portofolio</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/articles">Artikel Konstruksi</Link>
-                                            </li>
-                                            <li>
-                                                <Link href="/login" style={{ color: '#f97316', fontWeight: 700 }}>Portal Klien</Link>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="col-md-6 col-xl-auto">
+                            <div className="col-md-6 col-xl-4">
                                 <div className="widget footer-widget widget-contact">
                                     <h3 className="widget_title">Kantor D.I. Yogyakarta</h3>
                                     <p className="contact-text">
@@ -125,29 +108,18 @@ const FooterTwo = ({ data = undefined }) => {
                                             Masuk ke Ruang Klien ↗
                                         </Link>
                                     </p>
-                                    <h3 className="widget_title mt-3">Media Sosial</h3>
-                                    <div className="social-btn style2">
-                                        {socials.instagram && (
-                                            <a href={socials.instagram} target="_blank" rel="noopener noreferrer">
-                                                <i className="ri-instagram-line"></i>
-                                            </a>
-                                        )}
-                                        {socials.facebook && (
-                                            <a href={socials.facebook} target="_blank" rel="noopener noreferrer">
-                                                <i className="ri-facebook-fill"></i>
-                                            </a>
-                                        )}
-                                        {socials.youtube && (
-                                            <a href={socials.youtube} target="_blank" rel="noopener noreferrer">
-                                                <i className="ri-youtube-fill"></i>
-                                            </a>
-                                        )}
-                                        {socials.linkedin && (
-                                            <a href={socials.linkedin} target="_blank" rel="noopener noreferrer">
-                                                <i className="ri-linkedin-fill"></i>
-                                            </a>
-                                        )}
-                                    </div>
+                                    {activeSocials.showInFooter && activeSocials.items.length > 0 && (
+                                        <>
+                                            <h3 className="widget_title mt-3">Media Sosial</h3>
+                                            <div className="social-btn style2">
+                                                {activeSocials.items.map((item) => (
+                                                    <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}>
+                                                        <i className={item.iconClass}></i>
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         </div>

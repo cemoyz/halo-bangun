@@ -25,8 +25,8 @@ const CounterOne = ({ data }) => {
             <div className="container">
                 <div className="row justify-content-between gy-40">
                     {items.map((cnt, idx) => (
-                        <div className="col-auto" key={idx}>
-                            <div className="counter-card">
+                        <div className="col-6 col-lg-3" key={idx}>
+                            <div className="counter-card text-center text-lg-start">
                                 <h2 className="counter-card_number">
                                     <span className="counter-number">
                                         {counterInView && <CountUp start={0} end={cnt.number || 0} duration={2.5} />}

@@ -8,10 +8,11 @@ export default function FloatingWhatsApp({ phoneNumber }: { phoneNumber?: string
 
   return (
     <div
+      className="hb-floating-wa"
       style={{
         position: 'fixed',
-        bottom: '28px',
-        right: '28px',
+        bottom: '24px',
+        right: '24px',
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',

@@ -39,7 +39,7 @@ const Team = () => {
             >
               <div className="team-card_content">
                 <h4 className="team-card_title">
-                  <Link href="/pages/innerpage/team-details">Penelopa Miller</Link>
+                  <Link href="/about">Penelopa Miller</Link>
                 </h4>
                 <span className="team-card_desig">Head of Production</span>
                 <div className="team-social_wrap">
@@ -76,7 +76,7 @@ const Team = () => {
             >
               <div className="team-card_content">
                 <h4 className="team-card_title">
-                  <Link href="/pages/innerpage/team-details">Mark Ronaldo</Link>
+                  <Link href="/about">Mark Ronaldo</Link>
                 </h4>
                 <span className="team-card_desig">Sr. Engineer</span>
                 <div className="team-social_wrap">
@@ -113,7 +113,7 @@ const Team = () => {
             >
               <div className="team-card_content">
                 <h4 className="team-card_title">
-                  <Link href="/pages/innerpage/team-details">John Maxwell</Link>
+                  <Link href="/about">John Maxwell</Link>
                 </h4>
                 <span className="team-card_desig">Project Management</span>
                 <div className="team-social_wrap">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken, COOKIE_NAME } from '@/lib/auth';
 import { getLandingSectionContent, saveLandingSectionContent } from '@/lib/landingContent';
+import { revalidateLandingCache } from '@/lib/publicQueries';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,6 +48,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     }
 
     const saved = await saveLandingSectionContent(section, body);
+    revalidateLandingCache();
 
     return NextResponse.json({
       success: true,

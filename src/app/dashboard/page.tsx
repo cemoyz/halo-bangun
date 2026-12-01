@@ -76,7 +76,7 @@ export default async function DashboardMainPage() {
         title="Ringkasan Eksekutif & Manajemen Terpadu"
         subtitle="Pantau seluruh portofolio proyek konstruksi, arus kas riil, dan margin laba perusahaan."
         action={
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <Link href="/dashboard/projects/new">
               <Button variant="primary" icon="ri-magic-line">
                 + Buat Proyek Baru (Wizard)
@@ -85,6 +85,16 @@ export default async function DashboardMainPage() {
             <Link href="/dashboard/cms">
               <Button variant="secondary" icon="ri-layout-masonry-line">
                 CMS Laman Depan
+              </Button>
+            </Link>
+            <Link href="/dashboard/portfolio">
+              <Button variant="secondary" icon="ri-gallery-line">
+                Portofolio
+              </Button>
+            </Link>
+            <Link href="/dashboard/articles">
+              <Button variant="secondary" icon="ri-article-line">
+                Artikel
               </Button>
             </Link>
             <Link href="/dashboard/projects">

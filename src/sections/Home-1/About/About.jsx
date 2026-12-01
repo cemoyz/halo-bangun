@@ -110,7 +110,7 @@ const About = ({ data }) => {
                                     </p>
                                 </div>
                             </div>
-                            <div className="btn-group mt-60">
+                            <div className="btn-group mt-60 hb-btn-group-wrap">
                                 <Link href="/about" className="btn style3">
                                     Pelajari Profil Lengkap <i className="ri-arrow-right-up-line"></i>
                                 </Link>
@@ -118,7 +118,7 @@ const About = ({ data }) => {
                                     <a
                                         href={`tel:${aboutData.phoneConsult.replace(/[^0-9]/g, '')}`}
                                         className="btn"
-                                        style={{ background: '#f1f5f9', color: '#0f172a', marginLeft: '12px', border: '1px solid #cbd5e1' }}
+                                        style={{ background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1' }}
                                     >
                                         <i className="ri-phone-line" style={{ color: '#2563eb' }}></i> {aboutData.phoneConsult}
                                     </a>

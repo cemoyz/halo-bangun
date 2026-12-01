@@ -1,4 +1,3 @@
-import Preloader from "~/sections/Common/Preloader";
 import HeaderOne from "~/sections/Common/Header/HeaderOne";
 import Hero from "~/sections/Home-1/Hero";
 import About from "~/sections/Home-1/About";
@@ -15,9 +14,13 @@ import Blog from "~/sections/Home-1/Blog";
 import FooterTwo from "~/sections/Common/Footer/FooterTwo";
 import Scroll from "~/sections/Common/Scroll";
 import FloatingWhatsApp from "@/components/public/FloatingWhatsApp";
-import { getAllLandingContent } from "@/lib/landingContent";
+import {
+  getCachedLandingContent,
+  getCachedPortfolios,
+  getCachedPublishedArticles,
+} from "@/lib/publicQueries";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: "Halo Bangun || Jasa Arsitektur, Konstruksi & Renovasi Terpercaya",
@@ -25,26 +28,37 @@ export const metadata = {
 };
 
 export default async function HomePage() {
-  const content = await getAllLandingContent();
+  const [content, portfolios, articles] = await Promise.all([
+    getCachedLandingContent(),
+    getCachedPortfolios(8),
+    getCachedPublishedArticles(6),
+  ]);
+  const isSectionEnabled = (section: string) => content[section]?.enabled !== false;
+  const showServices = isSectionEnabled('services');
 
   return (
     <>
-      <Preloader />
       <div style={{ overflow: "hidden" }}>
-        <HeaderOne />
-        <Hero data={content.hero} />
-        <About data={content.about} />
-        <Service data={content.services} />
-        <Cta data={content.cta} />
-        <WhyChoose data={content.whyChoose} />
-        <Process data={content.process} />
-        <Portfolio />
-        <CounterOne data={content.counters} />
-        <Testimonial data={content.testimonials} />
+        <HeaderOne socialsData={content.socials} />
+        {isSectionEnabled('hero') && <Hero data={content.hero} />}
+        {isSectionEnabled('about') && <About data={content.about} />}
+        {showServices && <Service data={content.services} />}
+        {isSectionEnabled('cta') && (
+          <div className={showServices ? undefined : 'hb-cta-standalone'}>
+            <Cta data={content.cta} />
+          </div>
+        )}
+        {isSectionEnabled('whyChoose') && <WhyChoose data={content.whyChoose} />}
+        {isSectionEnabled('process') && <Process data={content.process} />}
+        <Portfolio items={portfolios} />
+        {isSectionEnabled('counters') && <CounterOne data={content.counters} />}
+        {isSectionEnabled('testimonials') && <Testimonial data={content.testimonials} />}
         <Team />
         <Client />
-        <Blog />
-        <FooterTwo data={content.footer} />
+        <Blog items={articles} />
+        {isSectionEnabled('footer') && (
+          <FooterTwo data={content.footer} socialsData={content.socials} />
+        )}
         <Scroll />
         <FloatingWhatsApp phoneNumber={content.footer?.phone} />
       </div>

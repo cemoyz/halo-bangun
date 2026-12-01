@@ -1,9 +1,23 @@
 import prisma from '@/lib/prisma';
 
 export interface LandingHeroData {
+  enabled?: boolean;
   title: string;
   subtitle: string;
   backgroundImage: string;
+  bannerImage1?: string;
+  bannerImage2?: string;
+  bannerImage3?: string;
+  slide2Enabled?: boolean;
+  slide2Title?: string;
+  slide2Subtitle?: string;
+  slide2ButtonText?: string;
+  slide2ButtonLink?: string;
+  slide3Enabled?: boolean;
+  slide3Title?: string;
+  slide3Subtitle?: string;
+  slide3ButtonText?: string;
+  slide3ButtonLink?: string;
   badgeText: string;
   primaryButtonText: string;
   primaryButtonLink: string;
@@ -11,6 +25,7 @@ export interface LandingHeroData {
   secondaryButtonLink: string;
   statsNumber: string;
   statsLabel: string;
+  showHighlight?: boolean;
   slides?: Array<{
     title: string;
     subtitle: string;
@@ -68,9 +83,12 @@ export interface LandingProcessStep {
 }
 
 export interface LandingProcessData {
+  enabled?: boolean;
   badge: string;
   title: string;
   subtitle: string;
+  startLabel?: string;
+  endLabel?: string;
   steps: LandingProcessStep[];
 }
 
@@ -109,7 +127,22 @@ export interface LandingTestimonialsData {
   items: LandingTestimonialItem[];
 }
 
+export interface LandingSocialItem {
+  id: string;
+  platform: string;
+  label: string;
+  url: string;
+  enabled: boolean;
+}
+
+export interface LandingSocialsData {
+  showInHeader: boolean;
+  showInFooter: boolean;
+  items: LandingSocialItem[];
+}
+
 export interface LandingFooterData {
+  enabled?: boolean;
   companyName: string;
   tagline: string;
   addressYogyakarta: string;
@@ -123,6 +156,13 @@ export interface LandingFooterData {
     facebook: string;
     youtube: string;
     linkedin: string;
+    tiktok?: string;
+    twitter?: string;
+    threads?: string;
+    pinterest?: string;
+    telegram?: string;
+    whatsapp?: string;
+    website?: string;
   };
   copyright: string;
 }
@@ -135,9 +175,23 @@ export interface LandingSettingsData {
 // Default Data Fallbacks
 export const DEFAULT_LANDING_DATA: Record<string, any> = {
   hero: {
+    enabled: true,
     title: 'Bangun Hunian & Gedung Masa Depan Bersama Halo Bangun',
     subtitle: 'Jasa arsitektur, konstruksi baru, dan renovasi terpercaya di D.I. Yogyakarta, Jateng & Jabar dengan transparansi Kurva S dan live CCTV.',
     backgroundImage: '/main-assets/img/hero/hero_bg_1_1.png',
+    bannerImage1: '/main-assets/img/hero/hero_thumb_1_1.png',
+    bannerImage2: '/main-assets/img/hero/hero_thumb_1_2.png',
+    bannerImage3: '/main-assets/img/hero/hero_thumb_1_3.png',
+    slide2Enabled: true,
+    slide2Title: 'Konstruksi Standar SNI dengan Garansi Tertulis',
+    slide2Subtitle: 'Rencana Anggaran Biaya (RAB) mengikat tanpa biaya tersembunyi, dilindungi perjanjian SPKPR resmi bermaterai.',
+    slide2ButtonText: 'Portofolio Proyek',
+    slide2ButtonLink: '/portfolio',
+    slide3Enabled: true,
+    slide3Title: 'Transparansi Penuh Proyek di Ruang Klien',
+    slide3Subtitle: 'Akses mandiri dokumen proyek, pemantauan CCTV harian, jadwal termin pembayaran, dan persetujuan Addendum secara digital.',
+    slide3ButtonText: 'Masuk Portal Klien',
+    slide3ButtonLink: '/login',
     badgeText: 'KONTRAKTOR & ARSITEK BERPENGALAMAN',
     primaryButtonText: 'Konsultasi Proyek via WA',
     primaryButtonLink: 'https://wa.me/6282135450404',
@@ -145,6 +199,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
     secondaryButtonLink: '/login',
     statsNumber: '150+',
     statsLabel: 'Proyek Selesai Tepat Waktu',
+    showHighlight: true,
     slides: [
       {
         title: 'Bangun Hunian & Gedung Masa Depan Bersama Halo Bangun',
@@ -159,6 +214,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
     ],
   },
   about: {
+    enabled: true,
     badge: 'TENTANG HALO BANGUN',
     title: 'Mitra Terpercaya Solusi Rancang Bangun & Renovasi Berkualitas',
     description: 'Halo Bangun adalah perusahaan jasa arsitektur, konstruksi bangunan baru, dan renovasi profesional yang beroperasi di wilayah D.I. Yogyakarta, Jawa Tengah, dan Jawa Barat. Kami mengutamakan transparansi anggaran, ketepatan jadwal, serta standar mutu bahan bangunan bergaransi.',
@@ -175,6 +231,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
     phoneConsult: '0821-3545-0404',
   },
   services: {
+    enabled: true,
     badge: 'LAYANAN UTAMA KAMI',
     title: 'Solusi Lengkap Kebutuhan Proyek Konstruksi Anda',
     subtitle: 'Kami menyediakan 4 pilar layanan utama untuk mewujudkan impian hunian maupun fasilitas bisnis yang kokoh, fungsional, dan estetis.',
@@ -186,7 +243,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
         description: 'Perencanaan desain arsitektur mendalam, gambar kerja detail, 3D visual render realistis, hingga animasi konsep tata ruang sesuai gaya hidup dan budget Anda.',
         icon: 'ri-pencil-ruler-2-line',
         image: '/main-assets/img/icon/service-icon1-1.png',
-        link: '/pages/innerpage/service',
+        link: '/layanan/desain-arsitektur',
       },
       {
         id: 'pembangunan',
@@ -195,7 +252,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
         description: 'Pengerjaan pembangunan rumah baru, villa joglo, gedung kantor, serta renovasi bertahap dengan pengawasan mandor profesional dan standar mutu bergaransi.',
         icon: 'ri-building-line',
         image: '/main-assets/img/icon/service-icon1-2.png',
-        link: '/pages/innerpage/service',
+        link: '/layanan/konstruksi',
       },
       {
         id: 'rab',
@@ -204,7 +261,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
         description: 'Perhitungan Rencana Anggaran Biaya (RAB) terperinci dan transparan, spesifikasi material jelas tanpa biaya tak terduga yang membebani pemilik proyek.',
         icon: 'ri-calculator-line',
         image: '/main-assets/img/icon/service-icon1-3.png',
-        link: '/pages/innerpage/service',
+        link: '/layanan/renovasi',
       },
       {
         id: 'pbg',
@@ -213,11 +270,12 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
         description: 'Layanan asistensi pengurusan Persetujuan Bangunan Gedung (PBG) resmi untuk kelancaran administrasi dan legalitas properti di area D.I. Yogyakarta.',
         icon: 'ri-file-shield-line',
         image: '/main-assets/img/icon/service-icon1-4.png',
-        link: '/pages/innerpage/service',
+        link: '/layanan/pengurusan-izin-pbg',
       },
     ],
   },
   whyChoose: {
+    enabled: true,
     badge: 'MENGAPA HALO BANGUN?',
     title: 'Standar Unggul Menjamin Ketenangan Pikiran Anda',
     subtitle: 'Kami mengubah pengalaman membangun rumah menjadi proses yang tenang, transparan, dan terukur secara sistematis.',
@@ -255,43 +313,59 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
     ],
   },
   process: {
+    enabled: true,
     badge: 'ALUR PEMESANAN',
-    title: 'Tahapan Kerja Jelas dari Awal Hingga Serah Terima',
-    subtitle: 'Langkah terstruktur memastikan seluruh visi dan anggaran Anda terwujud dengan hasil sempurna.',
+    title: 'Tahap Pemesanan & Alur Kerja Halo Bangun',
+    subtitle: 'Alur terstruktur dari konsultasi awal, survey, desain, pembahasan RAB, kontrak kerja hingga masa pemeliharaan.',
+    startLabel: 'Tahap Pemesanan',
+    endLabel: 'Masa Pemeliharaan / Retensi',
     steps: [
       {
-        step: '01',
-        title: 'Konsultasi & Survei Lokasi',
-        description: 'Diskusi rencana kebutuhan, preferensi gaya arsitektur, dan survei fisik kontur tanah lokasi proyek.',
-        icon: 'ri-chat-voice-line',
+        step: 'Tahap 1',
+        title: 'Konsultasi',
+        description: 'Diskusi kebutuhan ruang, konsep bangunan, gaya arsitektur, dan estimasi awal anggaran.',
+        icon: 'infographic-chat',
       },
       {
-        step: '02',
-        title: 'Konsep Desain & Perencanaan',
-        description: 'Pembuatan denah, visualisasi 3D render arsitektur, dan penyesuaian tata letak ruangan sesuai masukan Anda.',
-        icon: 'ri-layout-masonry-line',
+        step: 'Tahap 2',
+        title: 'Survey',
+        description: 'Peninjauan dan pengukuran langsung kondisi lahan serta akses di lokasi proyek.',
+        icon: 'infographic-eye',
       },
       {
-        step: '03',
-        title: 'Penyusunan RAB & Kontrak SPK',
-        description: 'Penetapan spesifikasi teknis material, rincian biaya mengikat, dan penandatanganan SPK dengan termin bertahap.',
-        icon: 'ri-contract-line',
+        step: 'Tahap 3',
+        title: 'Perencanaan (Desain Arsitektur)',
+        description: 'Penyusunan denah 2D, visualisasi 3D render, serta gambar kerja arsitektur & struktur.',
+        icon: 'infographic-puzzle',
       },
       {
-        step: '04',
-        title: 'Eksekusi Lapangan & Monitoring',
-        description: 'Pengerjaan fisik oleh tukang ahli dengan pengawasan ketat, laporan Kurva S mingguan, dan pantauan CCTV.',
-        icon: 'ri-hammer-line',
+        step: 'Tahap 4',
+        title: 'Pembahasan RAB',
+        description: 'Penyusunan dan pembahasan detail Rencana Anggaran Biaya & spesifikasi material.',
+        icon: 'infographic-discuss',
       },
       {
-        step: '05',
-        title: 'Serah Terima (BAST) & Garansi',
-        description: 'Inspeksi akhir bersama klien, penandatanganan BAST serah terima kunci, dan penyerahan sertifikat garansi purna jual.',
-        icon: 'ri-key-2-line',
+        step: 'Tahap 5',
+        title: 'Kontrak Kerja',
+        description: 'Penandatanganan perjanjian SPKPR resmi lengkap dengan jadwal termin & Kurva S.',
+        icon: 'infographic-contract',
+      },
+      {
+        step: 'Tahap 6',
+        title: 'Pelaksanaan Pembangunan',
+        description: 'Pengerjaan fisik oleh tenaga ahli dengan pengawasan ketat, laporan harian, dan live CCTV.',
+        icon: 'infographic-build',
+      },
+      {
+        step: 'Tahap 7',
+        title: 'Serah Terima Bangunan',
+        description: 'Inspeksi akhir, penandatanganan BAST serah terima bangunan, dan garansi pemeliharaan.',
+        icon: 'infographic-handover',
       },
     ],
   },
   cta: {
+    enabled: true,
     title: 'Siap Mewujudkan Rumah Impian atau Renovasi Proyek Anda?',
     subtitle: 'Konsultasikan rencana Anda bersama tim arsitek dan estimator ahli Halo Bangun hari ini tanpa biaya awal.',
     buttonText: 'Konsultasi Gratis via WhatsApp',
@@ -300,6 +374,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
     phoneNumber: '0821-3545-0404',
   },
   counters: {
+    enabled: true,
     items: [
       { number: 150, suffix: '+', label: 'Proyek Selesai' },
       { number: 98, suffix: '%', label: 'Kepuasan Klien' },
@@ -308,6 +383,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
     ],
   },
   testimonials: {
+    enabled: true,
     badge: 'TESTIMONI KLIEN',
     title: 'Apa Kata Klien yang Telah Mempercayakan Proyeknya',
     subtitle: 'Kepercayaan dan kepuasan klien adalah prioritas utama mutu pengerjaan kami.',
@@ -339,6 +415,7 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
     ],
   },
   footer: {
+    enabled: true,
     companyName: 'Halo Bangun',
     tagline: 'Jasa Arsitektur, Konstruksi Baru & Renovasi Terpercaya. Membangun dengan Transparansi, Integritas, dan Komitmen Mutu.',
     addressYogyakarta: 'Jl. Palagan Tentara Pelajar Km. 9, Sleman, D.I. Yogyakarta',
@@ -352,8 +429,32 @@ export const DEFAULT_LANDING_DATA: Record<string, any> = {
       facebook: 'https://facebook.com/halobangun',
       youtube: 'https://youtube.com/@halobangun',
       linkedin: 'https://linkedin.com/company/halobangun',
+      tiktok: '',
+      twitter: '',
+      threads: '',
+      pinterest: '',
+      telegram: '',
+      whatsapp: '',
+      website: '',
     },
     copyright: '© 2026 Halo Bangun. Seluruh Hak Cipta Dilindungi.',
+  },
+  socials: {
+    showInHeader: true,
+    showInFooter: true,
+    items: [
+      { id: 'soc-instagram', platform: 'instagram', label: 'Instagram', url: 'https://instagram.com/halobangun', enabled: true },
+      { id: 'soc-facebook', platform: 'facebook', label: 'Facebook', url: 'https://facebook.com/halobangun', enabled: true },
+      { id: 'soc-youtube', platform: 'youtube', label: 'YouTube', url: 'https://youtube.com/@halobangun', enabled: true },
+      { id: 'soc-tiktok', platform: 'tiktok', label: 'TikTok', url: '', enabled: true },
+      { id: 'soc-linkedin', platform: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/company/halobangun', enabled: true },
+      { id: 'soc-twitter', platform: 'twitter', label: 'X (Twitter)', url: '', enabled: true },
+      { id: 'soc-threads', platform: 'threads', label: 'Threads', url: '', enabled: true },
+      { id: 'soc-pinterest', platform: 'pinterest', label: 'Pinterest', url: '', enabled: true },
+      { id: 'soc-telegram', platform: 'telegram', label: 'Telegram', url: '', enabled: true },
+      { id: 'soc-whatsapp', platform: 'whatsapp', label: 'WhatsApp', url: '', enabled: true },
+      { id: 'soc-website', platform: 'website', label: 'Website / Lainnya', url: '', enabled: true },
+    ],
   },
   settings: {
     imgbb_api_key: '',
@@ -390,12 +491,34 @@ export async function getAllLandingContent(): Promise<Record<string, any>> {
   const result: Record<string, any> = { ...DEFAULT_LANDING_DATA };
   try {
     const records = await prisma.landingPageContent.findMany();
+    const hasSocialsRecord = records.some((r) => r.section === 'socials');
     for (const r of records) {
       if (result[r.section] && typeof result[r.section] === 'object' && !Array.isArray(result[r.section])) {
         result[r.section] = { ...result[r.section], ...(r.data as any) };
       } else {
         result[r.section] = r.data;
       }
+    }
+    if (!hasSocialsRecord && result.footer?.socials) {
+      const legacy = result.footer.socials;
+      const legacyItems = [
+        { id: 'soc-instagram', platform: 'instagram', label: 'Instagram', url: legacy.instagram || '', enabled: true },
+        { id: 'soc-facebook', platform: 'facebook', label: 'Facebook', url: legacy.facebook || '', enabled: true },
+        { id: 'soc-youtube', platform: 'youtube', label: 'YouTube', url: legacy.youtube || '', enabled: true },
+        { id: 'soc-tiktok', platform: 'tiktok', label: 'TikTok', url: legacy.tiktok || '', enabled: true },
+        { id: 'soc-linkedin', platform: 'linkedin', label: 'LinkedIn', url: legacy.linkedin || '', enabled: true },
+        { id: 'soc-twitter', platform: 'twitter', label: 'X (Twitter)', url: legacy.twitter || '', enabled: true },
+        { id: 'soc-threads', platform: 'threads', label: 'Threads', url: legacy.threads || '', enabled: true },
+        { id: 'soc-pinterest', platform: 'pinterest', label: 'Pinterest', url: legacy.pinterest || '', enabled: true },
+        { id: 'soc-telegram', platform: 'telegram', label: 'Telegram', url: legacy.telegram || '', enabled: true },
+        { id: 'soc-whatsapp', platform: 'whatsapp', label: 'WhatsApp', url: legacy.whatsapp || '', enabled: true },
+        { id: 'soc-website', platform: 'website', label: 'Website / Lainnya', url: legacy.website || '', enabled: true },
+      ];
+      result.socials = {
+        showInHeader: true,
+        showInFooter: true,
+        items: legacyItems,
+      };
     }
   } catch (error) {
     console.error('Error loading all landing contents:', error);
